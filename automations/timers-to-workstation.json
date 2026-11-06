@@ -1,0 +1,53 @@
+{
+  "id": "timers-to-workstation",
+  "name": "timers-to-workstation",
+  "description": "Tell the workstation each time Samsung Clock's notifications change, so a tray widget there can mirror the phone's timers without polling. Clock shows each timer in the shade, and its text and buttons change when the timer starts, pauses, resumes, rings, or goes, so app_notifications_changed on Clock fires on exactly those, once per burst; a running timer does not repost, so it costs nothing while it counts down. It also fires on engine start and on each Wi-Fi join, which puts the current timers on the tray the moment the phone arrives home. Only Clock's notification count travels over SSH; the workstation reads the timers themselves over adb when this push arrives. Home is proved the way the other home rules prove it: the DHCP lease has to match and the SSH connection with kata's key has to succeed, so nothing is sent from any other network. The connection goes over the Wi-Fi network itself, because on a join the event fires before Wi-Fi is the default route. A lost push is retried only briefly, because the next change supersedes it. The workstation verb is `timers <count>`; its answer lands in the run record.",
+  "enabled": true,
+  "trigger": {
+    "type": "app_notifications_changed",
+    "package": "com.sec.android.app.clockpackage"
+  },
+  "conditions": [
+    {
+      "type": "ip_address",
+      "equals": "${params.ip}"
+    }
+  ],
+  "actions": [
+    {
+      "type": "ssh",
+      "host": "${params.host}",
+      "user": "${params.user}",
+      "command": "${params.verb} ${vars.count}",
+      "timeout_ms": 6000,
+      "retry": 2,
+      "network": "wifi"
+    }
+  ],
+  "params": [
+    {
+      "key": "ip",
+      "label": "Expected IPv4 address",
+      "type": "string",
+      "value": "CHANGE-ME"
+    },
+    {
+      "key": "host",
+      "label": "Workstation address",
+      "type": "string",
+      "value": "CHANGE-ME"
+    },
+    {
+      "key": "user",
+      "label": "Login name",
+      "type": "string",
+      "value": "CHANGE-ME"
+    },
+    {
+      "key": "verb",
+      "label": "Workstation verb that records a change to Clock's notifications",
+      "type": "string",
+      "value": "timers"
+    }
+  ]
+}
