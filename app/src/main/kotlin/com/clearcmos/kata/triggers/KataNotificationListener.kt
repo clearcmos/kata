@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.clearcmos.kata.api.ShadeOutcome
+import com.clearcmos.kata.engine.AppNotification
 import com.clearcmos.kata.engine.Kata
 import com.clearcmos.kata.engine.Shade
 import com.clearcmos.kata.engine.ShadeEntry
@@ -20,8 +21,8 @@ import com.clearcmos.kata.engine.TriggerEvent
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Feeds notification_posted, notification_removed, and notifications_changed, and backs the
- * control API's view of the shade.
+ * Feeds notification_posted, notification_removed, notifications_changed, and
+ * app_notifications_changed, and backs the control API's view of the shade.
  *
  * The platform binds this only after the user grants notification access in Settings, so the
  * class existing costs nothing until then. It reads every notification on the device, which is
@@ -34,11 +35,14 @@ class KataNotificationListener : NotificationListenerService() {
     // Read from the API's worker threads as well as the main thread.
     private val appLabels = ConcurrentHashMap<String, String>()
 
+    private val changedApps = mutableSetOf<String>()
+
     override fun onListenerConnected() {
         connected = this
         // The engine may have started before the platform bound this, and its start-up
         // announcement then found nothing to read.
         if (wanted()) announce(force = true)
+        announceApps(force = true)
     }
 
     override fun onListenerDisconnected() {
@@ -48,11 +52,13 @@ class KataNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         emit("notification_posted", sbn)
         scheduleCheck()
+        scheduleAppCheck(sbn.packageName)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         emit("notification_removed", sbn)
         scheduleCheck()
+        scheduleAppCheck(sbn.packageName)
     }
 
     private fun emit(type: String, sbn: StatusBarNotification) {
@@ -87,6 +93,47 @@ class KataNotificationListener : NotificationListenerService() {
             checkPending = false
             announce(force = false)
         }, SETTLE_MS)
+    }
+
+    // -- app_notifications_changed -------------------------------------------------------
+
+    /**
+     * Checks the apps that changed once, a moment after the first change of a burst, with the
+     * same fixed window as notifications_changed. Runs on the main thread only.
+     */
+    private fun scheduleAppCheck(pkg: String) {
+        if (pkg == packageName || pkg !in watchedApps(applicationContext)) return
+        val first = changedApps.isEmpty()
+        changedApps += pkg
+        if (!first) return
+        handler.postDelayed({
+            val apps = changedApps.toSet()
+            changedApps.clear()
+            announceApps(force = false, only = apps)
+        }, SETTLE_MS)
+    }
+
+    /** One app's notifications as app_notifications_changed compares them. */
+    fun appNotifications(pkg: String): List<AppNotification> = activeNotifications
+        .orEmpty()
+        .filter { it.packageName == pkg }
+        .map { AppNotification(it.key, words(it.notification)) }
+
+    private fun words(notification: Notification): List<String> {
+        val extras = notification.extras
+        val keys =
+            listOf(
+                Notification.EXTRA_TITLE,
+                Notification.EXTRA_TEXT,
+                Notification.EXTRA_SUB_TEXT,
+                Notification.EXTRA_BIG_TEXT
+            ) + extras.keySet().filter { it.startsWith(SAMSUNG_ONGOING_ACTIVITY) }.sorted()
+
+        // Samsung's keys hold integers and views beside text, and getCharSequence logs a
+        // ClassCastException for each of those, so the value is read untyped.
+        @Suppress("DEPRECATION")
+        val texts = keys.map { (extras.get(it) as? CharSequence)?.toString().orEmpty() }
+        return texts + notification.actions.orEmpty().map { it.title?.toString().orEmpty() }
     }
 
     // -- the shade ----------------------------------------------------------------------
@@ -252,6 +299,42 @@ class KataNotificationListener : NotificationListenerService() {
             Kata
                 .engine(listener.applicationContext)
                 .onEvent(TriggerEvent("notifications_changed", mapOf("count" to Shade.count(entries).toString())))
+        }
+
+        private val lastAppSignatures = mutableMapOf<String, String>()
+
+        /** The packages the enabled app_notifications_changed rules watch. */
+        fun watchedApps(context: android.content.Context): Set<String> = Kata
+            .store(context)
+            .enabled()
+            .filter { it.trigger.type == "app_notifications_changed" }
+            .mapNotNull { it.trigger.args.optString("package") }
+            .toSet()
+
+        /**
+         * Publishes app_notifications_changed for each watched app (or each of `only`) whose
+         * notifications differ from the last announcement, or for every one when `force`,
+         * which the engine start and each Wi-Fi join use.
+         */
+        @Synchronized
+        fun announceApps(force: Boolean, only: Set<String>? = null) {
+            val listener = connected ?: return
+            val context = listener.applicationContext
+            val apps = watchedApps(context).let { watched -> only?.intersect(watched) ?: watched }
+            for (pkg in apps) {
+                val notes = runCatching { listener.appNotifications(pkg) }.getOrNull() ?: continue
+                val signature = Shade.appSignature(notes)
+                if (!force && signature == lastAppSignatures[pkg]) continue
+                lastAppSignatures[pkg] = signature
+                Kata
+                    .engine(context)
+                    .onEvent(
+                        TriggerEvent(
+                            "app_notifications_changed",
+                            mapOf("package" to pkg, "count" to notes.size.toString())
+                        )
+                    )
+            }
         }
 
         fun isEnabled(context: android.content.Context): Boolean {

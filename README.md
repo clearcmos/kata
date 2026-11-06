@@ -93,15 +93,15 @@ generally assume the earlier ones landed.
 
 ## Vocabulary
 
-24 triggers, 13 conditions, 40 actions. `kata schema` prints all of them with their fields and
+25 triggers, 13 conditions, 40 actions. `kata schema` prints all of them with their fields and
 prerequisites. The short version:
 
 - **Triggers**: `manual`, `boot_completed`, `power_connected`, `power_disconnected`,
   `battery_level`, `battery_changed`, `next_alarm_changed`, `screen_on`, `screen_off`,
   `wifi_connected`, `wifi_disconnected`, `bluetooth_connected`, `bluetooth_disconnected`,
   `headset_plugged`, `headset_unplugged`, `airplane_mode`, `time_of_day`, `interval`,
-  `notification_posted`, `notification_removed`, `notifications_changed`, `app_foreground`,
-  `app_background`, `setting_changed`
+  `notification_posted`, `notification_removed`, `notifications_changed`,
+  `app_notifications_changed`, `app_foreground`, `app_background`, `setting_changed`
 - **Conditions**: `time_between`, `day_of_week`, `battery_below`, `battery_above`, `charging`,
   `screen_on`, `wifi_ssid`, `ip_address`, `wifi_connected`, `bluetooth_connected`, `dnd_active`,
   `app_installed`, `app_foreground`

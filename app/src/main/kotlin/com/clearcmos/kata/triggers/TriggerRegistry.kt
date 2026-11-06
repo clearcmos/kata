@@ -58,6 +58,7 @@ class TriggerRegistry(private val context: Context, private val store: Store, pr
         scheduleAlarms()
         // The listener announces changes itself; the engine start announces the shade as it is.
         if ("notifications_changed" in needed) KataNotificationListener.announce(force = true)
+        if ("app_notifications_changed" in needed) KataNotificationListener.announceApps(force = true)
     }
 
     fun stop() {
@@ -223,7 +224,8 @@ class TriggerRegistry(private val context: Context, private val store: Store, pr
         val wantsBattery = "battery_changed" in needed
         val wantsNextAlarm = "next_alarm_changed" in needed
         val wantsShade = "notifications_changed" in needed
-        val mirrors = wantsBattery || wantsNextAlarm || wantsShade
+        val wantsApps = "app_notifications_changed" in needed
+        val mirrors = wantsBattery || wantsNextAlarm || wantsShade || wantsApps
         if ("wifi_connected" !in needed && "wifi_disconnected" !in needed && !mirrors) return
 
         val request =
@@ -249,6 +251,7 @@ class TriggerRegistry(private val context: Context, private val store: Store, pr
                     if (wantsBattery) emitCurrentBattery()
                     if (wantsNextAlarm) emitNextAlarm(force = true)
                     if (wantsShade) KataNotificationListener.announce(force = true)
+                    if (wantsApps) KataNotificationListener.announceApps(force = true)
                 }
 
                 override fun onLost(network: Network) {

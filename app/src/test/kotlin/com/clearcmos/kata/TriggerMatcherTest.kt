@@ -213,4 +213,21 @@ class TriggerMatcherTest {
         assertTrue(TriggerMatcher.matches(trigger, TriggerEvent("setting_changed", on)))
         assertFalse(TriggerMatcher.matches(trigger, TriggerEvent("setting_changed", off)))
     }
+
+    @Test
+    fun `an app notifications rule matches only the app it watches`() {
+        val trigger = Step("app_notifications_changed", Args(mapOf("package" to "com.example")))
+        assertTrue(
+            TriggerMatcher.matches(
+                trigger,
+                TriggerEvent("app_notifications_changed", mapOf("package" to "com.example", "count" to "1"))
+            )
+        )
+        assertFalse(
+            TriggerMatcher.matches(
+                trigger,
+                TriggerEvent("app_notifications_changed", mapOf("package" to "com.other", "count" to "1"))
+            )
+        )
+    }
 }

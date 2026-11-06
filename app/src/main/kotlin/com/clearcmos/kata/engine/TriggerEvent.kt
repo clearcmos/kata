@@ -59,6 +59,10 @@ object TriggerMatcher {
             "app_foreground", "app_background" ->
                 args.optString("package")?.let { it == event.facts["package"] } ?: true
 
+            // The listener announces each watched app separately, so the package is required.
+            "app_notifications_changed" ->
+                args.optString("package") == event.facts["package"]
+
             "notification_posted", "notification_removed" ->
                 matchesNotification(trigger, event)
 

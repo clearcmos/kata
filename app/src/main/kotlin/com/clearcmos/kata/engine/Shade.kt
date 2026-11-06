@@ -64,4 +64,16 @@ object Shade {
 
     /** What a badge counts: notifications a person reads and clears, not ongoing status. */
     fun count(entries: List<ShadeEntry>): Int = entries.count { !it.ongoing }
+
+    /**
+     * What has to differ for one app's notifications to count as changed, for
+     * app_notifications_changed. Ongoing ones count by their words too, because that is where
+     * a timer or a call shows its state, and the keys are sorted because ranking reorders
+     * them without anything changing.
+     */
+    fun appSignature(notes: List<AppNotification>): String =
+        notes.sortedBy { it.key }.joinToString("\n") { (listOf(it.key) + it.words).joinToString("\t") }
 }
+
+/** One app's notification reduced to its key and every piece of text it shows. */
+data class AppNotification(val key: String, val words: List<String>)

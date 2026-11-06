@@ -265,6 +265,21 @@ object Vocabulary {
                 requires = listOf(Requirement.NOTIFICATION_LISTENER)
             ),
             TypeSpec(
+                "app_notifications_changed",
+                SpecKind.TRIGGER,
+                "What one app shows in the shade changed: one of its notifications appeared, went, " +
+                    "or changed its title, text, buttons, or Samsung Now Bar text. Unlike " +
+                    "notifications_changed, ongoing notifications count on every such change, so a " +
+                    "timer that is paused or resumed fires it; a repost that changes none of those, " +
+                    "such as a progress tick, does not, and a burst of changes within 1.5 s fires " +
+                    "once. Also fires with the current count when the engine starts, when " +
+                    "notification access is bound, and each time Wi-Fi connects, so a rule that " +
+                    "mirrors the app's state to another machine learns it on arrival. Publishes " +
+                    "package and count, the number of notifications the app has posted.",
+                listOf(str("package", "The app to watch.")),
+                listOf(Requirement.NOTIFICATION_LISTENER)
+            ),
+            TypeSpec(
                 "notification_removed",
                 SpecKind.TRIGGER,
                 "A notification was dismissed or cancelled.",

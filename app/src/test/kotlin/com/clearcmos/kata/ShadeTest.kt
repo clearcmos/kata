@@ -1,5 +1,6 @@
 package com.clearcmos.kata
 
+import com.clearcmos.kata.engine.AppNotification
 import com.clearcmos.kata.engine.Shade
 import com.clearcmos.kata.engine.ShadeEntry
 import org.junit.Assert.assertEquals
@@ -74,5 +75,20 @@ class ShadeTest {
     @Test
     fun `the count leaves out ongoing notifications`() {
         assertEquals(1, Shade.count(listOf(entry("a"), entry("b", ongoing = true))))
+    }
+
+    @Test
+    fun `an app's ongoing notification changing its words changes the app signature`() {
+        assertNotEquals(
+            Shade.appSignature(listOf(AppNotification("a", listOf("Timer", "tea / 7:43 p.m.", "Pause")))),
+            Shade.appSignature(listOf(AppNotification("a", listOf("Timer", "tea / Paused", "Resume"))))
+        )
+    }
+
+    @Test
+    fun `the app signature ignores the order notifications come in`() {
+        val a = AppNotification("a", listOf("1"))
+        val b = AppNotification("b", listOf("2"))
+        assertEquals(Shade.appSignature(listOf(a, b)), Shade.appSignature(listOf(b, a)))
     }
 }
