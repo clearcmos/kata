@@ -1,7 +1,7 @@
 {
   "id": "wireless-debug-reconnect",
   "name": "wireless-debug-reconnect",
-  "description": "When a Quick Settings tile turns wireless debugging on, ask the workstation to run its adb reconnect script. Set the host, user, and command parameters on the phone, or with kata param, so this file carries no machine-specific values. Fails quietly if the workstation is off.",
+  "description": "When a Quick Settings tile turns wireless debugging on, ask the workstation to run its adb reconnect script. Set the host, user, and command parameters on the phone, or with kata param, so this file carries no machine-specific values. Fails quietly if the workstation is off. The ssh step retries because adbd can still be restarting when the setting flips back to 1, and the first scan then finds ports that do not accept adb yet.",
   "enabled": true,
   "trigger": {
     "type": "setting_changed",
@@ -19,7 +19,8 @@
       "host": "${params.host}",
       "user": "${params.user}",
       "command": "${params.command}",
-      "timeout_ms": 20000
+      "timeout_ms": 20000,
+      "retry": 2
     }
   ],
   "params": [
