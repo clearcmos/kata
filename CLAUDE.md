@@ -290,10 +290,11 @@ Two things worth knowing:
 - **`pm grant` permissions survive a reboot.** Only a reinstall clears them, so the grant block
   belongs in the install cycle, not in a boot checklist. Special access granted through Settings
   (accessibility, DND, notification listener) survives too.
-- **A reboot clears wireless debugging** and needs a tap on the phone to restore, matching the
-  note above. A reconnect script then finds the new random
-  port and re-arming 5555. Budget for that before rebooting a device you are driving remotely.
-  On later boots the setting has also been seen still reading 1 with adbd not accepting
+- **A reboot clears wireless debugging.** `wireless-debug-home` restores it, but only after the
+  first unlock: the engine starts on `BOOT_COMPLETED`, which Android holds until then (kata is
+  not direct-boot aware), so adb stays unreachable on a locked, freshly booted phone. The
+  phone-side reconnect can lose a race with adbd restarting (open ports that refuse adb), which
+  is why `wireless-debug-reconnect` retries. On later boots the setting has also been seen still reading 1 with adbd not accepting
   connections, so `wireless-debug-home` writes 0 and then 1: writing the value it already
   has restarts nothing and fires no `setting_changed`.
 
@@ -452,6 +453,21 @@ To place an attempt on a join's timeline, take the Wi-Fi network's `created=` fr
 `dumpsys connectivity`, its validation probe times from the "Validation logs" section of
 `dumpsys network_stack` (printed in local time), and each run's `started_at` from `/runs`. Those
 dumps hold SSIDs and addresses, so keep them out of the repo.
+
+### A VPN blocks the Wi-Fi-bound ssh
+
+With Tailscale connected, every `ssh` action with `network: wifi` failed with
+`Binding socket to network 102 failed: EPERM`. Android refuses `Network.bindSocket` to an app
+that a non-bypassable VPN covers, so the home check in `wireless-debug-home` and
+`tailscale-off-at-home` could never pass while Tailscale was up. The fix is outside kata:
+kata is ticked under Excluded apps in Tailscale's App split tunneling settings (label `kata`,
+listed after the capitalized names). If that error comes back, check that exclusion first,
+for example after a Tailscale reinstall.
+
+Tailscale is driven by its exported broadcasts `com.tailscale.ipn.CONNECT_VPN` and
+`DISCONNECT_VPN` with `package: com.tailscale.ipn`. Its tunnel interface number changes
+between connects (`tun0`, then `tun1`), so check state with `ip -br addr | grep 100.`, not a
+fixed name.
 
 ### A rule cannot wait for a sibling matched by the same event
 
