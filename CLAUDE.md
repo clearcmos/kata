@@ -293,6 +293,9 @@ Two things worth knowing:
 - **A reboot clears wireless debugging** and needs a tap on the phone to restore, matching the
   note above. A reconnect script then finds the new random
   port and re-arming 5555. Budget for that before rebooting a device you are driving remotely.
+  On later boots the setting has also been seen still reading 1 with adbd not accepting
+  connections, so `wireless-debug-home` writes 0 and then 1: writing the value it already
+  has restarts nothing and fires no `setting_changed`.
 
 The engine leaves a dated record of every start in the run log itself, under the id `engine`
 (`kata runs --id engine`). The main failure mode of a background automation engine is dying

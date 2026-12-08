@@ -1,7 +1,7 @@
 {
   "id": "wireless-debug-home",
   "name": "wireless-debug-home",
-  "description": "Switch wireless debugging on when the phone joins the home network, so adb is reachable from the workstation without a tap on the device. Home is proved in two steps because the SSID is not readable from the engine on this device: the DHCP lease has to match, and then an SSH connection has to succeed with kata's key, which no other network can fake. The ssh step goes over the Wi-Fi network itself, because the rule runs the instant Wi-Fi appears, while mobile data is still the default route and a LAN address is briefly unreachable, and because a Wi-Fi with no internet never becomes the default at all. The wait and the retries remain as a margin. The check also runs before the setting is written, so its command has to be one that answers immediately rather than one that tries to reach a phone whose adb port is still closed. A failed check stops the run before anything is written. Turning the setting on is what fires wireless-debug-reconnect, so the workstation reconnects on its own.",
+  "description": "Switch wireless debugging on when the phone joins the home network, so adb is reachable from the workstation without a tap on the device. Home is proved in two steps because the SSID is not readable from the engine on this device: the DHCP lease has to match, and then an SSH connection has to succeed with kata's key, which no other network can fake. The ssh step goes over the Wi-Fi network itself, because the rule runs the instant Wi-Fi appears, while mobile data is still the default route and a LAN address is briefly unreachable, and because a Wi-Fi with no internet never becomes the default at all. The wait and the retries remain as a margin. The check also runs before the setting is written, so its command has to be one that answers immediately rather than one that tries to reach a phone whose adb port is still closed. A failed check stops the run before anything is written. Turning the setting on is what fires wireless-debug-reconnect, so the workstation reconnects on its own. The setting is written 0 and then 1 rather than just 1: after a reboot it can still read 1 while adbd is not actually listening, and writing the same value is a no-op that neither restarts adbd nor fires wireless-debug-reconnect. A real Wi-Fi join already finds it at 0, because the platform clears it on leaving the access point, so the extra write only matters on the replay after a reboot.",
   "enabled": true,
   "trigger": {
     "type": "wifi_connected"
@@ -25,6 +25,15 @@
       "timeout_ms": 6000,
       "retry": 3,
       "network": "wifi"
+    },
+    {
+      "type": "global_setting",
+      "key": "adb_wifi_enabled",
+      "value": "0"
+    },
+    {
+      "type": "wait",
+      "ms": 2000
     },
     {
       "type": "global_setting",
