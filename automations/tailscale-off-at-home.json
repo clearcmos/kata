@@ -1,0 +1,50 @@
+{
+  "id": "tailscale-off-at-home",
+  "name": "tailscale-off-at-home",
+  "description": "Disconnect Tailscale when the phone joins the home network, and arm tailscale-on-leaving-home so that leaving this network, and only this one, turns it back on. Home is proved the same way as in wireless-debug-home: the DHCP lease has to match and an SSH check with kata's key has to answer over Wi-Fi. If the check fails, for example because the workstation is off, Tailscale stays as it was, which is the safe side. Tailscale is driven through its own CONNECT_VPN and DISCONNECT_VPN broadcasts, the same ones its Quick Settings tile state follows.",
+  "enabled": true,
+  "trigger": {
+    "type": "wifi_connected"
+  },
+  "conditions": [
+    {
+      "type": "ip_address",
+      "equals": "${params.ip}"
+    }
+  ],
+  "actions": [
+    {
+      "type": "wait",
+      "ms": 3000
+    },
+    {
+      "type": "ssh",
+      "host": "${params.host}",
+      "user": "${params.user}",
+      "command": "${params.check}",
+      "timeout_ms": 6000,
+      "retry": 3,
+      "network": "wifi"
+    },
+    {
+      "type": "broadcast",
+      "action": "com.tailscale.ipn.DISCONNECT_VPN",
+      "package": "com.tailscale.ipn"
+    },
+    {
+      "type": "set_enabled",
+      "id": "tailscale-on-leaving-home",
+      "enabled": true
+    },
+    {
+      "type": "log",
+      "message": "tailscale off at home, leaving rule armed"
+    }
+  ],
+  "params": [
+    { "key": "ip", "label": "Expected IPv4 address", "type": "string", "value": "CHANGE-ME" },
+    { "key": "host", "label": "Workstation address", "type": "string", "value": "CHANGE-ME" },
+    { "key": "user", "label": "Login name", "type": "string", "value": "CHANGE-ME" },
+    { "key": "check", "label": "Identity check command", "type": "string", "value": "check" }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "tailscale-on-leaving-home",
+  "name": "tailscale-on-leaving-home",
+  "description": "Connect Tailscale when the phone leaves the home Wi-Fi. tailscale-off-at-home arms this rule each time it confirms the home network, and this rule disarms itself after it runs, so leaving any other Wi-Fi does nothing and Tailscale stays as it is until the phone is home again.",
+  "enabled": true,
+  "trigger": {
+    "type": "wifi_disconnected"
+  },
+  "actions": [
+    {
+      "type": "broadcast",
+      "action": "com.tailscale.ipn.CONNECT_VPN",
+      "package": "com.tailscale.ipn"
+    },
+    {
+      "type": "set_enabled",
+      "id": "tailscale-on-leaving-home",
+      "enabled": false
+    },
+    {
+      "type": "log",
+      "message": "left home Wi-Fi, tailscale on, disarmed until home again"
+    }
+  ]
+}
