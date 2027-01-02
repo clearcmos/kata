@@ -1,6 +1,6 @@
 [versions]
 agp = "8.13.2"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 ktlint-plugin = "15.0.1"
 kover = "0.9.11"
 appcompat = "1.8.0"
